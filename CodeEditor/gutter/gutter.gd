@@ -56,6 +56,7 @@ func _on_code_node_set(new: Node):
 		_hide_folds()
 	
 	await get_tree().process_frame
+	new.collaped_regions.resize(fold_list.size())
 	
 	Gutter.MIN_WIDTH = max(Gutter.MIN_WIDTH, size.x)
 	print("(%s) GUTTER_WIDTH: %s" % [$"..".name, Gutter.MIN_WIDTH])
@@ -140,17 +141,24 @@ func offset_fold(fold: int, offset: int):
 
 
 func _on_some_fold_button_toggled(closed: bool, fold: int):
-	var foldline_start = fold_list[fold]
-	var foldline_end = fold_list[fold + 1]
-	var fold_length = foldline_end - foldline_start
+	var fold_length = fold_get_length(fold)
 	if closed:
-		fold_closed.emit(foldline_start, foldline_end)
-		print("fold %d closed" % foldline_start)
+		fold_closed.emit(fold)
+		print("fold %d closed" % fold)
 	else:
-		fold_opened.emit(foldline_start, foldline_end)
-		print("fold %d opened" % foldline_start)
+		fold_opened.emit(fold)
+		print("fold %d opened" % fold)
 	
 	var next_fold = fold + 2
 	if next_fold < fold_list.size():
 		offset_fold(next_fold, fold_length * (-1 if closed else 1))
 																											   
+
+func fold_get_line_start(fold: int) -> int:
+	return fold_list[fold]
+
+func fold_get_line_end(fold: int) -> int:
+	return fold_list[fold + 1]
+
+func fold_get_length(fold: int) -> int:
+	return fold_get_line_end(fold) - fold_get_line_start(fold)

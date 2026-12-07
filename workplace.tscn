@@ -96,13 +96,11 @@ theme_override_constants/separation = 0
 [node name="CreateHeaderGutter" parent="Main/Column/ScrollContainer/HBoxContainer/Gutters" unique_id=561590972 instance=ExtResource("4_gwg38")]
 custom_minimum_size = Vector2(32, 17)
 layout_mode = 2
-fold_list = PackedInt32Array(0, 0)
 
 [node name="CreateGutter" parent="Main/Column/ScrollContainer/HBoxContainer/Gutters" unique_id=650094435 node_paths=PackedStringArray("code_node") instance=ExtResource("4_gwg38")]
 custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
 code_node = NodePath("../../ScrollContainer/EventList/CreateEvent/CreateCode")
-fold_list = PackedInt32Array(8, 10, 12, 19)
 
 [node name="RestOfTheWorldGutter" parent="Main/Column/ScrollContainer/HBoxContainer/Gutters" unique_id=1472342649 instance=ExtResource("4_gwg38")]
 custom_minimum_size = Vector2(32, 0)

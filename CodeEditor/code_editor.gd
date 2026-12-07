@@ -79,43 +79,43 @@ func highlight_code(source: String) -> String:
 	return output
 
 
-func _on_fold_closed(foldline_start: int, foldline_end: int):
+func _on_fold_closed(fold: int):
 	var line_count = folded_text.count('\n')
+	var foldline_start = gutter.fold_get_line_start(fold)
+	var foldline_end = gutter.fold_get_line_end(fold)
 	if foldline_start > line_count:
 		return
-	var code_foldline_start = StringUtil.find_nth_occurrence(folded_text, '\n', foldline_start)
-	var code_foldline_end = StringUtil.find_nth_occurrence(folded_text, '\n', foldline_end)
+	var first_newline = StringUtil.find_nth_occurrence(folded_text, '\n', foldline_start)
+	var last_newline = StringUtil.find_nth_occurrence(folded_text, '\n', foldline_end)
 	
-	if code_foldline_end == -1:
-		if foldline_end == line_count + 1:
-			code_foldline_end = folded_text.length()
+	if last_newline == -1:
+		if foldline_end >= line_count + 1:
+			last_newline = folded_text.length()
 		else:
 			return
 	
-	var code_foldline_length = code_foldline_end - code_foldline_start
-	var collapsed_text = folded_text.substr(code_foldline_start, code_foldline_length)
-	collaped_regions.append(foldline_start)
-	collaped_regions.append(collapsed_text)
+	var newlines_distance = last_newline - first_newline
+	var collapsed_text = folded_text.substr(first_newline, newlines_distance)
+	collaped_regions[fold] = collapsed_text
 	
-	folded_text = folded_text.erase(code_foldline_start, code_foldline_length)
+	folded_text = folded_text.erase(first_newline, newlines_distance)
 	text = highlight_code(folded_text)
 	print("collapsed regions: %s" % str(collaped_regions))
 
-func _on_fold_opened(foldline_start: int, _foldline_end: int):
+func _on_fold_opened(fold: int):
 	var line_count = folded_text.count('\n')
+	var foldline_start = gutter.fold_get_line_start(fold)
 	
-	var code_foldline_start = StringUtil.find_nth_occurrence(folded_text, '\n', foldline_start)
-	if code_foldline_start == -1:
+	var first_newline = StringUtil.find_nth_occurrence(folded_text, '\n', foldline_start)
+	if first_newline == -1:
 		if foldline_start == line_count + 1:
-			code_foldline_start = folded_text.length()
+			first_newline = folded_text.length()
 		else:
 			return
 	
-	var relative_collapsed_index = collaped_regions.find(code_foldline_start)
-	var collapsed_text: String = collaped_regions[relative_collapsed_index]
-	folded_text = folded_text.insert(code_foldline_start, collapsed_text)
+	var collapsed_text: String = collaped_regions[fold]
+	folded_text = folded_text.insert(first_newline, collapsed_text)
 	text = highlight_code(folded_text)
 	
-	collaped_regions.remove_at(relative_collapsed_index) # Removes the starting line
-	collaped_regions.remove_at(relative_collapsed_index) # Removes the collapsed code block
+	collaped_regions[fold] = null
 	print("collapsed regions: %s" % str(collaped_regions))
