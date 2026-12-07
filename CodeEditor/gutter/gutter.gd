@@ -51,9 +51,10 @@ func _on_code_node_set(new: Node):
 	_detect_fold_regions(code_text)
 	
 	if not fold_list.is_empty():
-		_show_folds()
+		_create_folds()
+		_show_fold_list()
 	else:
-		_hide_folds()
+		_hide_fold_list()
 	
 	await get_tree().process_frame
 	new.collaped_regions.resize(fold_list.size())
@@ -96,32 +97,36 @@ func _detect_fold_regions(source: String):
 	print(fold_list)
 	#print("didnt find any complete brackets")
 
-func _show_folds():
-	fold_button_list.visible = true
+func _create_folds():
 	for child in fold_button_list.get_children():
 		queue_free()
 	
 	for fold in range(0, fold_list.size() - 1, 2):
-		var foldline_start: int = fold_list[fold]
-		#var foldline_end: int = fold_list[fold + 1]
+		var foldline_start: int = fold_get_line_start(fold)
 		
 		if foldline_start > 1:
-			var space = Control.new()
-			# After last foldline_end
-			if fold > 1:
-				var last_foldline_start: int = fold_list[fold - 2]
-				space.custom_minimum_size.y = FONT_HEIGHT * (foldline_start - last_foldline_start - 1) - 1
+			var padding = Control.new()
+			padding.name = "Padding%d" % fold
+			if fold == 0:
+				padding.custom_minimum_size.y = FONT_HEIGHT * (foldline_start - 1) + 2
 			else:
-				space.custom_minimum_size.y = FONT_HEIGHT * (foldline_start - 1) - 1
-			fold_button_list.add_child(space)
+				var last_foldline_start: int = fold_get_line_start(fold - 2)
+				padding.custom_minimum_size.y = FONT_HEIGHT * (foldline_start - last_foldline_start - 1) - 1
+			fold_button_list.add_child(padding)
 		
 		var fold_button_inst: Button = foldline_button.instantiate()
 		fold_button_inst.name = "Fold%d" % [fold]
 		fold_button_inst.toggled.connect(_on_some_fold_button_toggled.bind(fold))
 		fold_button_list.add_child(fold_button_inst)
 
-func _hide_folds():
+func _show_fold_list():
+	fold_button_list.visible = true
+
+func _hide_fold_list():
 	fold_button_list.visible = false
+
+func hide_fold(folt: int):
+	pass
 
 func offset_fold(fold: int, offset: int):
 	if offset == 0 or fold == 0 or fold > line_count:
