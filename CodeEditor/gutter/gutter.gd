@@ -125,45 +125,71 @@ func _show_fold_list():
 func _hide_fold_list():
 	fold_button_list.visible = false
 
-func hide_fold(folt: int):
-	pass
+func fold_set_visibility(fold: int, enabled: bool):
+	var fold_padding = fold_button_list.get_child(fold)
+	var fold_button = fold_button_list.get_child(fold + 1)
+	fold_padding.visible = enabled
+	fold_button.visible = enabled
 
-func offset_fold(fold: int, offset: int):
-	if offset == 0 or fold == 0 or fold > line_count:
+func offset_folds(starting_fold: int, offset: int):
+	if offset == 0 or starting_fold == 0 or starting_fold > line_count:
 		return
-	var foldline = fold_list[fold]
-	var fold_button: Button = fold_button_list.get_node_or_null("Fold%d" % fold)
-	if not fold_button:
-		printerr("cant offset Fold%d (l %d), button not found" % [fold, foldline])
-		return
-	var spacer_before: Control = fold_button_list.get_child(fold_button.get_index() - 1)
-	if not spacer_before:
-		printerr("cant offset Fold%d (l %d), because there's no spacer before it" % [fold, foldline])
-		return
-	spacer_before.custom_minimum_size.y += offset * FONT_HEIGHT
-	fold_list[fold] += offset
-	fold_list[fold + 1] += offset
+	# Visual offset only affects the first padding
+	var first_fold_padding = fold_button_list.get_child(starting_fold)
+	first_fold_padding.custom_minimum_size.y += offset * FONT_HEIGHT
+	
+	for fold in range(0, fold_list.size(), 2):
+		if fold < starting_fold:
+			continue
+		fold_list[fold] += offset
+		fold_list[fold + 1] += offset
 
 
 func _on_some_fold_button_toggled(closed: bool, fold: int):
-	var fold_length = fold_get_length(fold)
+	var is_inner_fold = func(parent_fold: int, inner_fold: int) -> int:
+		return fold_get_line_start(inner_fold) > fold_get_line_start(inner_fold) and \
+				fold_get_line_start(inner_fold) < fold_get_line_end(parent_fold)
+	var has_inner_fold: bool
+	
 	if closed:
+		for inner in range(0, fold_list.size(), 2):
+			if !is_inner_fold.call(fold, inner):
+				continue
+			fold_set_visibility(inner, false)
+			has_inner_fold = true
+		
 		fold_closed.emit(fold)
 		print("fold %d closed" % fold)
 	else:
+		for inner in range(0, fold_list.size(), 2):
+			if !is_inner_fold.call(fold, inner):
+				continue
+			fold_set_visibility(inner, true)
+			has_inner_fold = true
+		
 		fold_opened.emit(fold)
 		print("fold %d opened" % fold)
 	
+	if has_inner_fold:
+		return
+	
+	# Offset next fold by this fold's length
+	var fold_length = fold_get_length(fold)
 	var next_fold = fold + 2
 	if next_fold < fold_list.size():
-		offset_fold(next_fold, fold_length * (-1 if closed else 1))
-																											   
+		offset_folds(next_fold, fold_length * (-1 if closed else 1))
+
+func fold_seek_start(fold: int) -> int:
+	const FOLD_DATA_LENGTH = 2
+	@warning_ignore("integer_division")
+	return (fold / FOLD_DATA_LENGTH) * FOLD_DATA_LENGTH
 
 func fold_get_line_start(fold: int) -> int:
-	return fold_list[fold]
+	return fold_list[fold_seek_start(fold)]
 
 func fold_get_line_end(fold: int) -> int:
-	return fold_list[fold + 1]
+	return fold_list[fold_seek_start(fold) + 1]
 
+## Distance (in lines) from the Fold's start to it's end
 func fold_get_length(fold: int) -> int:
 	return fold_get_line_end(fold) - fold_get_line_start(fold)

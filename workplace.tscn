@@ -157,6 +157,18 @@ function update_state() {
 		}
 		hsp = 0;
 	}
+}
+
+function test() {
+	var xaxis = keyboard_check(ord(\"D\")) - keyboard_check(ord(\"A\"));
+	
+	if (hsp > 0) {
+		hsp += spd * xaxis;
+		if (abs(hsp) > 5) {
+			hsp -= spd * xaxis;
+		}
+	}
+	
 }"
 fit_content = true
 autowrap_mode = 0
